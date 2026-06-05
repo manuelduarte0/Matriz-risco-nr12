@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matriz de Risco NR-12</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+       .container { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 8px; }
+        h1 { color: #c62828; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background: #1976d2; color: white; }
+        input, select { width: 95%; padding: 5px; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #2e7d32; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 5px; }
+        button:hover { background: #1b5e20; }
+       .risco-baixo { background: #c8e6c9; }
+       .risco-medio { background: #fff9c4; }
+       .risco-alto { background: #ffccbc; }
+       .risco-critico { background: #ffcdd2; font-weight: bold; }
+        #header { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        #header input { flex: 1; min-width: 200px; }
+        @media print { button { display: none; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Matriz de Risco - Máquina Industrial Eletrônica</h1>
+    <div id="header">
+        <input type="text" id="maquina" placeholder="Nome da Máquina">
+        <input type="text" id="setor" placeholder="Setor/Local">
+        <input type="text" id="responsavel" placeholder="Responsável Técnico">
+        <input type="date" id="data">
+    </div>
+
+    <table id="tabela">
+        <thead>
+            <tr>
+                <th>Perigo</th>
+                <th>Risco</th>
+                <th>Probabilidade<br>1-5</th>
+                <th>Severidade<br>1-5</th>
+                <th>Grau de Risco</th>
+                <th>Medida de Controle</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="corpoTabela"></tbody>
+    </table>
+
+    <button onclick="addLinha()">+ Adicionar Risco</button>
+    <button onclick="window.print()">Gerar PDF / Imprimir</button>
+    <button onclick="exportar()">Exportar CSV</button>
+
+    <h3>Legenda Grau de Risco = Probabilidade x Severidade</h3>
+    <table style="width:300px">
+        <tr><td class="risco-baixo">1-4: Baixo</td></tr>
+        <tr><td class="risco-medio">5-9: Médio</td></tr>
+        <tr><td class="risco-alto">10-16: Alto</td></tr>
+        <tr><td class="risco-critico">17-25: Crítico</td></tr>
+    </table>
+</div>
+
+<script>
+function addLinha() {
+    const tbody = document.getElementById('corpoTabela');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+        <td><input type="text" placeholder="Ex: Choque elétrico"></td>
+        <td><input type="text" placeholder="Ex: Morte"></td>
+        <td><input type="number" min="1" max="5" onchange="calcRisco(this)"></td>
+        <td><input type="number" min="1" max="5" onchange="calcRisco(this)"></td>
+        <td class="resultado"></td>
+        <td><input type="text" placeholder="Ex: Aterramento + NR-10"></td>
+        <td><button onclick="this.parentElement.parentElement.remove()" style="background:#d32f2f">X</button></td>
+    `;
+    tbody.appendChild(tr);
+}
+
+function calcRisco(el) {
+    const tr = el.parentElement.parentElement;
+    const prob = tr.cells[2].querySelector('input').value;
+    const sev = tr.cells[3].querySelector('input').value;
+    const res = tr.cells[4];
+
+    if(prob && sev) {
+        const risco = prob * sev;
+        res.textContent = risco;
+        res.className = 'resultado ';
+        if(risco <= 4) res.classList.add('risco-baixo');
+        else if(risco <= 9) res.classList.add('risco-medio');
+        else if(risco <= 16) res.classList.add('risco-alto');
+        else res.classList.add('risco-critico');
+    }
+}
+
+function exportar() {
+    let csv = 'Maquina,Setor,Data,Perigo,Risco,Probabilidade,Severidade,Grau de Risco,Medida de Controle\n';
+    const info = [maquina.value, setor.value, data.value].join(',');
+    document.querySelectorAll('#corpoTabela tr').forEach(tr => {
+        const dados = [...tr.querySelectorAll('input,.resultado')].map(el => `"${el.value || el.textContent}"`);
+        csv += info + ',' + dados.join(',') + '\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'matriz_risco.csv'; a.click();
+}
+
+// Começa com 3 linhas de exemplo
+addLinha(); addLinha(); addLinha();
+document.getElementById('data').valueAsDate = new Date();
+</script>
+</body>
+</html>
